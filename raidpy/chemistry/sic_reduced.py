@@ -124,6 +124,7 @@ from raidpy.constants import CHEM as _CHEM
 from raidpy.constants import GPI as _GPI
 from raidpy.constants import SIC as _SIC
 from raidpy.constants import SIX as _SIX
+from raidpy.chemistry._threads import ode_n_jobs
 
 # ---------------------------------------------------------------------------
 # Physical constants and fixed parameters
@@ -653,7 +654,7 @@ class SICReducedSolver:
         Nnox = np.zeros((ntime, nalt))
         Nhox = np.zeros((ntime, nalt))
 
-        results = Parallel(n_jobs=-1, prefer="threads")(
+        results = Parallel(n_jobs=ode_n_jobs(self.method), prefer="threads")(
             delayed(self._solve_alt)(h) for h in range(nalt)
         )
         for h, cols in enumerate(results):

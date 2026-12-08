@@ -111,6 +111,7 @@ from raidpy.chemistry.gpi import GPIResult
 from raidpy.constants import CHEM as _CHEM
 from raidpy.constants import GPI as _GPI
 from raidpy.constants import SIX as _SIX
+from raidpy.chemistry._threads import ode_n_jobs
 
 # ---------------------------------------------------------------------------
 # Physical constants
@@ -478,7 +479,7 @@ class SixSpeciesSolver:
         Nm_O2 = np.zeros((ntime, nalt))
         Nm_CO3 = np.zeros((ntime, nalt))
 
-        results = Parallel(n_jobs=-1, prefer="threads")(
+        results = Parallel(n_jobs=ode_n_jobs(self.ode_method), prefer="threads")(
             delayed(self._solve_alt)(h) for h in range(nalt)
         )
         for h, cols in enumerate(results):
