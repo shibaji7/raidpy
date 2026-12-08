@@ -1,51 +1,104 @@
-#!/usr/bin/env python
+"""constants.py — Package-wide physical and model constants for raidpy.
 
-"""constant.py: constant instatntiate all the constants."""
+Loads ``raidpy/config.toml`` at import time and exposes:
 
-__author__ = "Chakraborty, S."
-__copyright__ = "Chakraborty, S."
-__credits__ = []
-__license__ = "MIT"
-__version__ = "1.0."
-__maintainer__ = "Chakraborty, S."
-__email__ = "chakras4@erau.edu"
-__status__ = "Research"
+* Flat module-level names for physical constants (usable inside Numba @njit)
+* Section dicts (``GPI``, ``SIX``, ``SIC``, ``PRECIP``, ``IRR``, ``MODEL``,
+  ``COLL``, ``CHEM``) for structured access in pure-Python code
 
-import numpy as np
+Numba note
+----------
+Numba ``@njit`` functions cannot look up Python dicts at call time, but they
+CAN use module-level scalar constants that are baked in at compile time.
+Always import the flat names (``kB``, ``q_e``, etc.) when you need a constant
+inside a JIT kernel.  Use section dicts only in regular Python code.
 
+Usage
+-----
+::
+
+    # Inside a Numba @njit function — use flat names
+    from raidpy.constants import kB, q_e, m_e
+
+    # In regular Python — use section dicts
+    from raidpy.constants import GPI, CHEM, PRECIP
+    rtol = CHEM["rtol"]
+    ad   = GPI["alpha_d"]
 """
-Physical constants
-"""
-pconst = {
-    "boltz": 1.38066e-23,  # Boltzmann constant  in Jule K^-1
-    "h": 6.626e-34,  # Planks constant  in ergs s
-    "c": 2.9979e08,  # in m s^-1
-    "avo": 6.023e23,  # avogadro's number
-    "Re": 6371.0e3,
-    "amu": 1.6605e-27,
-    "q_e": 1.602e-19,  # Electron charge in C
-    "m_e": 9.109e-31,  # Electron mass in kg
-    "g": 9.81,  # Gravitational acceleration on the surface of the Earth
-    "eps0": 1e-9 / (36 * np.pi),
-    "R": 8.31,  # J mol^-1 K^-1
-}
 
-mass = {
-    "O3": 48.0,
-    "O2": 32.0,
-    "O": 16.0,
-    "N2": 28.0,
-    "AR": 40.0,
-    "Na": 23.0,
-    "He": 4.0,
-    "NO": 30.0,
-    "N4s": 14.0,
-    "N2d": 14.0,
-    "CH4": 16.0,
-    "H2": 2.0,
-    "CO": 28.0,
-    "CO2": 44.0,
-    "H2O": 18.0,
-    "Hox": 1.0,
-    "H": 1.0,
-}
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+if sys.version_info >= (3, 11):
+    import tomllib
+else:
+    try:
+        import tomllib  # type: ignore[no-redef]
+    except ImportError:
+        try:
+            import tomli as tomllib  # type: ignore[no-redef]
+        except ImportError as exc:
+            raise ImportError(
+                "raidpy requires tomllib (Python ≥ 3.11) or the 'tomli' "
+                "back-port for Python 3.10.  Install with: pip install tomli"
+            ) from exc
+
+# ---------------------------------------------------------------------------
+# Load the TOML file
+# ---------------------------------------------------------------------------
+
+_TOML_PATH = Path(__file__).parent / "config.toml"
+
+with open(_TOML_PATH, "rb") as _fh:
+    _cfg = tomllib.load(_fh)
+
+# ---------------------------------------------------------------------------
+# Physical constants (flat names — safe inside Numba @njit)
+# ---------------------------------------------------------------------------
+
+kB: float = _cfg["physical"]["kB"]
+q_e: float = _cfg["physical"]["q_e"]
+m_e: float = _cfg["physical"]["m_e"]
+eps0: float = _cfg["physical"]["eps0"]
+c: float = _cfg["physical"]["c"]
+amu: float = _cfg["physical"]["amu"]
+g0: float = _cfg["physical"]["g0"]
+Re_m: float = _cfg["physical"]["Re_m"]
+dB_per_Np: float = _cfg["physical"]["dB_per_Np"]
+
+# ---------------------------------------------------------------------------
+# Derived constants
+# ---------------------------------------------------------------------------
+
+#: Energy per ion pair in air [J]  (W_ion_eV × q_e)
+W_ion_J: float = _cfg["precipitation"]["W_ion_eV"] * q_e
+
+# ---------------------------------------------------------------------------
+# Section dicts (for use in regular Python; NOT inside @njit)
+# ---------------------------------------------------------------------------
+
+#: Global model defaults (freq_hz, sw_gl_order)
+MODEL: dict = _cfg["model"]
+
+#: Collision frequency coefficients
+COLL: dict = _cfg["collision"]
+
+#: Chemistry ODE settings and altitude blend parameters
+CHEM: dict = _cfg["chemistry"]
+
+#: GPI 4-species rate constants and λ tables
+GPI: dict = _cfg["chemistry"]["gpi"]
+
+#: Six-species additional rate constants
+SIX: dict = _cfg["chemistry"]["six"]
+
+#: SIC-reduced additional rate constants
+SIC: dict = _cfg["chemistry"]["sic"]
+
+#: Energetic particle precipitation parameters
+PRECIP: dict = _cfg["precipitation"]
+
+#: Irradiance / Chapman species masses and SZA settings
+IRR: dict = _cfg["irradiance"]

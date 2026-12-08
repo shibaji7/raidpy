@@ -1,0 +1,66 @@
+{
+  "@context": "https://doi.org/10.5063/schema/codemeta-2.0",
+  "@type": "SoftwareSourceCode",
+  "name": "raidpy",
+  "version": "2.0.0",
+  "description": "HF Absorption & Phase Modeling Framework — SWF, PCA, and Auroral Absorption",
+  "license": "https://spdx.org/licenses/MIT",
+  "codeRepository": "https://github.com/shibaji7/raidpy",
+  "programmingLanguage": {
+    "@type": "ComputerLanguage",
+    "name": "Python",
+    "version": ">=3.10"
+  },
+  "author": [
+    {
+      "@type": "Person",
+      "givenName": "Shibaji",
+      "familyName": "Chakraborty",
+      "email": "shibaji22@gmail.com"
+    }
+  ],
+  "keywords": [
+    "ionosphere",
+    "HF absorption",
+    "shortwave fadeout",
+    "riometer",
+    "solar flare",
+    "D-region",
+    "GPI chemistry",
+    "EUVAC",
+    "polar cap absorption",
+    "auroral absorption",
+    "Appleton-Hartree",
+    "Sen-Wyller"
+  ],
+  "referencePublication": {
+    "@type": "ScholarlyArticle",
+    "name": "Evaluation of HF absorption model for solar flare induced shortwave fadeout",
+    "author": [
+      {"@type": "Person", "name": "Chakraborty, S."},
+      {"@type": "Person", "name": "Baker, J. B. H."},
+      {"@type": "Person", "name": "Fiori, R. A. D."}
+    ],
+    "datePublished": "2021",
+    "identifier": "https://doi.org/10.1029/2021RS007256",
+    "isPartOf": {
+      "@type": "Periodical",
+      "name": "Radio Science",
+      "volumeNumber": "56"
+    }
+  },
+  "softwareRequirements": [
+    "numpy>=1.24",
+    "scipy>=1.11",
+    "numba>=0.58",
+    "xarray>=2023.1",
+    "pandas>=2.0",
+    "pyiri>=0.1",
+    "pymsis>=0.7",
+    "igrf>=13",
+    "sunpy>=5.0",
+    "pysolar>=0.11",
+    "aacgmv2>=2.6",
+    "loguru>=0.7"
+  ]
+}

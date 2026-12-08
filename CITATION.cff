@@ -1,0 +1,39 @@
+cff-version: 1.2.0
+message: "If you use raidpy in published work, please cite both the software and the paper below."
+title: "raidpy: HF Absorption & Phase Modeling Framework"
+version: "2.0.0"
+date-released: "2025-01-01"
+license: MIT
+repository-code: "https://github.com/shibaji7/raidpy"
+contact:
+  - email: shibaji22@gmail.com
+    name: "Chakraborty, S."
+authors:
+  - family-names: Chakraborty
+    given-names: Shibaji
+    email: shibaji22@gmail.com
+    orcid: "https://orcid.org/0000-0002-8839-5823"
+keywords:
+  - ionosphere
+  - HF absorption
+  - shortwave fadeout
+  - riometer
+  - solar flare
+  - D-region chemistry
+  - polar cap absorption
+  - auroral absorption
+references:
+  - type: article
+    authors:
+      - family-names: Chakraborty
+        given-names: Shibaji
+      - family-names: Baker
+        given-names: Joseph B. H.
+      - family-names: Fiori
+        given-names: Robyn A. D.
+    title: "Evaluation of HF absorption model for solar flare induced shortwave fadeout"
+    journal: "Radio Science"
+    volume: 56
+    year: 2021
+    doi: "10.1029/2021RS007256"
+    url: "https://doi.org/10.1029/2021RS007256"

@@ -1,0 +1,72 @@
+# .coveragerc — Coverage.py configuration for raidpy
+#
+# Run `make test` or `pytest --cov=raidpy --cov-report=html` to generate
+# the coverage report.  Use `make coverage` to open htmlcov/index.html.
+
+[run]
+# Measure coverage for the raidpy package only (not tests or examples)
+source = raidpy
+
+# Omit files that do not need coverage tracking:
+#   - Numba JIT-compiled kernels: their internal logic is validated by the
+#     tests of the calling functions, and coverage tools cannot instrument
+#     @numba.njit functions anyway.
+#   - Example scripts: these are demos, not production code.
+#   - __init__.py stubs: they only re-export symbols.
+omit =
+    raidpy/irradiance/chapman.py          # Numba @njit — not instrumentable
+    raidpy/absorption/dispersion.py       # Numba @njit — not instrumentable
+    raidpy/absorption/collision.py        # Numba @njit — not instrumentable
+    examples/*
+    tests/*
+    setup.py
+
+# Explicit source inclusion: ensure new chemistry modules are tracked
+# (coverage will find them automatically via source=raidpy, but listing
+# here makes omit reasoning transparent for future contributors)
+# Tracked modules include:
+#   raidpy/chemistry/gpi.py
+#   raidpy/chemistry/polar_gpi.py
+#   raidpy/chemistry/six_species.py
+#   raidpy/chemistry/sic_reduced.py
+#   raidpy/precipitation/pca.py
+#   raidpy/precipitation/aa.py
+#   raidpy/precipitation/ionization.py
+#   raidpy/validate/scores.py
+
+# Enable branch coverage (measures which branches of if/else are taken)
+branch = True
+
+[report]
+# Warn about lines that are executed but never missed — useful to spot
+# unreachable code that is always covered by one test.
+show_missing = True
+
+# Minimum acceptable coverage percentage; `make test` fails if below this.
+# Set to 70% initially; increase as coverage improves.
+# fail_under = 70
+
+# Exclude common non-executable lines from the report
+exclude_lines =
+    # Pragma comments that explicitly skip coverage
+    pragma: no cover
+
+    # Abstract method stubs — never executed directly
+    raise NotImplementedError
+
+    # TYPE_CHECKING blocks — only evaluated by mypy, not at runtime
+    if TYPE_CHECKING:
+
+    # Debug / unreachable guard
+    if __name__ == .__main__.:
+
+    # Overload signatures — mypy-only
+    @overload
+
+[html]
+# Output directory for the HTML report (opened by `make coverage`)
+directory = htmlcov
+
+[xml]
+# XML report for CI badge generation (optional; generated alongside HTML)
+output = coverage.xml

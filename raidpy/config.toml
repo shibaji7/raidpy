@@ -1,0 +1,237 @@
+# raidpy/config.toml — Central parameter store for the raidpy package.
+#
+# All physical constants, chemistry rate constants, and model tuning
+# parameters live here.  Source files import via raidpy.constants.
+# Changes here propagate everywhere without touching Python source.
+#
+# Sections
+# --------
+#   [physical]           — fundamental CODATA 2018 constants (SI)
+#   [model]              — global model defaults
+#   [collision]          — electron collision frequency coefficients
+#   [chemistry]          — shared ODE solver settings & altitude blend
+#   [chemistry.gpi]      — GPI 4-species rate constants & λ tables
+#   [chemistry.six]      — 6-species additional rate constants
+#   [chemistry.sic]      — SIC-reduced additional rate constants
+#   [precipitation]      — energetic particle ionisation parameters
+#   [irradiance]         — EUVAC/Chapman species masses & SZA limit
+
+# ===========================================================================
+[physical]
+# ===========================================================================
+# CODATA 2018 recommended values (exact where noted).
+
+kB        = 1.38066e-23     # Boltzmann constant [J K⁻¹]
+q_e       = 1.602176634e-19 # Elementary charge [C]  (exact, SI 2019)
+m_e       = 9.1093837015e-31 # Electron rest mass [kg]
+eps0      = 8.8541878128e-12 # Vacuum permittivity [F m⁻¹]
+c         = 2.99792458e8    # Speed of light [m s⁻¹]  (exact)
+amu       = 1.66053906660e-27 # Atomic mass unit [kg]
+g0        = 9.81            # Standard gravity [m s⁻²]
+Re_m      = 6.371e6         # Mean Earth radius [m]
+dB_per_Np = 8.68588963806503 # Conversion: 1 Np = 8.686 dB  (20/ln(10))
+
+# ===========================================================================
+[model]
+# ===========================================================================
+freq_hz    = 30.0e6  # Default HF operating frequency [Hz] (30 MHz riometer)
+sw_gl_order = 32     # Gauss-Laguerre quadrature nodes for Sen-Wyller C(p,y)
+
+# ===========================================================================
+[collision]
+# ===========================================================================
+# Friedrich-Tonker (1983) empirical fit coefficients
+ft_a = 2.637e6   # High-T coefficient [K^0.5]
+ft_b = 4.945e5   # Low-T coefficient [dimensionless]
+
+# Averaging factors (kinetic theory)
+av_cc_factor = 2.5  # Chapman-Cowling limit (ν_CC = av_cc_factor × ν_FT)
+av_mb_factor = 1.5  # Maxwell-Boltzmann average (ν_MB = av_mb_factor × ν_FT)
+
+# Temperature floor applied before any collision calculation [K]
+Te_floor = 100.0
+
+# Schunk-Nagy electron-neutral coefficients (Table 4.1, SI units)
+# e–N₂:  ν = sn_N2_a × n_N2 × Te × (1 − sn_N2_b × Te)
+sn_N2_a =  2.33e-17
+sn_N2_b =  1.21e-4
+
+# e–O₂:  ν = sn_O2_a × n_O2 × √Te × (1 + sn_O2_b × √Te)
+sn_O2_a =  1.82e-19
+sn_O2_b =  3.6e-2
+
+# e–O:   ν = sn_O_a × n_O × Te × (1 + sn_O_b × Te)
+sn_O_a  =  8.9e-17
+sn_O_b  =  5.7e-4
+
+# e–He:  ν = sn_He_a × n_He × Te
+sn_He_a =  4.6e-22
+
+# e–H:   ν = sn_H_a × n_H × Te × (1 + sn_H_b × Te)
+sn_H_a  =  4.5e-21
+sn_H_b  = -1.35e-4
+
+# Schunk-Nagy electron-ion Coulomb coefficient: ν_ei = ei_coulomb × ni / Te^1.5
+ei_coulomb = 54.5
+
+# ===========================================================================
+[chemistry]
+# ===========================================================================
+# ODE solver tolerances (scipy.integrate.solve_ivp)
+rtol = 1.0e-5
+atol = 1.0e-10
+
+# GPI ODE altitude domain [km]
+alt_min_km = 60.0
+alt_max_km = 90.0
+
+# Sigmoid GPI→IRI blend parameters (Task 1 — altitude continuity)
+# blend_width_km = 0.0 → hard cutoff (legacy); > 0 → smooth transition
+blend_center_km = 85.0  # Sigmoid center [km] — transition is mostly complete by 90 km
+blend_width_km  = 4.0   # Narrow 10–90% transition width [km]
+
+# ---------------------------------------------------------------------------
+[chemistry.gpi]
+# ---------------------------------------------------------------------------
+# Three-body electron attachment to O₂ (CGS rate constants)
+#   β = k_att1 × [O₂][N₂]  +  k_att2 × [O₂]² × (att_Te_ref/Te) × exp(−att_Te_exp/Te)
+k_att1      = 1.0e-31   # [cm⁶ s⁻¹]
+k_att2      = 1.4e-29   # [cm⁶ s⁻¹ K]
+att_Te_ref  = 300.0     # Reference temperature for attachment [K]
+att_Te_exp  = 600.0     # Exponential factor for attachment [K]
+
+# Recombination & neutralisation rate constants [m³ s⁻¹]
+alpha_d   = 1.0e-13  # Dissociative recombination (αd)
+alpha_dc  = 1.0e-12  # Cluster-ion recombination (αdc)
+alpha_i   = 1.0e-13  # Ion-ion neutralisation (αi)
+
+# Ion clustering rate B [s⁻¹]:  B = k_cluster × n² (n in cm⁻³)
+k_cluster = 1.0e-31  # [cm⁶ s⁻¹]
+
+# Photo-detachment rate γ [s⁻¹]:  γ = k_detach × n (n in cm⁻³)
+k_detach  = 8.0e-17  # [cm³ s⁻¹]
+
+# Negative-ion fraction λ = Nm/Ne lookup table (Rishbeth & Garriott 1969)
+# Interpolated via log10 cubic spline onto the solver altitude grid
+lam_alt_km = [45.0, 58.0, 69.0, 76.0, 83.0]
+lam_values = [150.0, 15.0, 1.0, 0.1, 0.01]
+
+# MLAT blend thresholds for PolarGPISolver
+polar_mlat_lo = 50.0  # |MLAT| ≤ this → pure mid-latitude GPI [deg]
+polar_mlat_hi = 70.0  # |MLAT| ≥ this → full polar profile [deg]
+
+# Polar λ table altitude nodes [km] (shared by day and night tables)
+polar_alt_km = [60.0, 65.0, 70.0, 75.0, 80.0, 85.0, 90.0]
+
+# Polar-day λ = Nm/Ne (EISCAT, Tromsø; Turunen et al. 1996)
+polar_day_lam = [80.0, 30.0, 10.0, 3.5, 0.8, 0.15, 0.02]
+
+# Polar-night λ (Friedrich & Rapp 2009, Table 2; geometric mean)
+polar_night_lam = [300.0, 120.0, 50.0, 18.0, 4.0, 0.6, 0.05]
+
+# Polar β Mitra (1975) correction exponent: β_polar = β_mid × (Tn/Tn_ref)^n_beta
+n_beta    = 1.0
+Tn_ref    = 300.0
+
+# Temperature-corrected recombination reference [K]
+Te_ref    = 300.0
+
+# ---------------------------------------------------------------------------
+[chemistry.six]
+# ---------------------------------------------------------------------------
+# Six-species extension rate constants
+
+# O₂⁻ + CO₂ + M → CO₃⁻  three-body rate [m⁶ s⁻¹]
+K3_CO2    = 1.63e-44
+
+# CO₂ volume mixing ratio in dry air (well-mixed)
+F_CO2     = 3.7e-4
+
+# Temperature-dependent recombination: α = α_ref × (300/Te)^α_exp [m³ s⁻¹]
+alpha1_ref = 4.0e-8   # NO⁺ + e⁻  dissociative recombination
+alpha1_exp = 0.85
+alpha2_ref = 2.0e-7   # O₂⁺ + e⁻
+alpha2_exp = 0.70
+alphac_ref = 1.0e-6   # cluster ion + e⁻
+alphac_exp = 0.50
+Te_ref_rec = 300.0    # Reference temperature for recombination [K]
+
+# Ion-ion mutual neutralisation [m³ s⁻¹]
+alphamn    = 1.0e-13
+
+# Daytime photo-detachment rates [s⁻¹] (zero at nighttime)
+gamma1_day = 5.0e-3   # O₂⁻ + hν → O₂ + e⁻  (Lyman-α; Mitra 1975)
+gammac_day = 1.0e-3   # CO₃⁻ + hν → CO₃ + e⁻
+
+# ---------------------------------------------------------------------------
+[chemistry.sic]
+# ---------------------------------------------------------------------------
+# SIC-reduced additional rate constants (superset of six_species rates)
+
+# Bimolecular rates [m³ s⁻¹]
+K_O3    = 1.5e-16   # O₂⁻ + O₃ → O₃⁻ + O₂
+K_O3CO2 = 2.0e-13   # O₃⁻ + CO₂ → CO₃⁻ + O
+K3_CO2  = 1.63e-44  # O₂⁻ + CO₂ + M → CO₃⁻  [m⁶ s⁻¹]
+K_CX    = 4.4e-16   # O₂⁺ + NO → NO⁺ + O₂  charge exchange
+K_NO2   = 1.1e-15   # CO₃⁻ + NO₂ → NO₃⁻ + CO₂
+F_CO2   = 3.7e-4    # CO₂ volume mixing ratio
+F_NO2   = 0.20      # NO₂/NOx ratio (Jackman et al. 2005)
+
+# Production yields per ion pair
+alpha_nox = 1.25  # NOx molecules per ion pair (Seppälä et al. 2008)
+alpha_hox = 0.70  # HOx (OH) per ion pair
+
+# Photolysis and loss rates [s⁻¹]
+J_NO_day = 5.0e-6   # NO photolysis rate (Lyman-α; Mitra 1975)
+L_HOx    = 1.0e-5   # HOx loss rate (OH self-reaction, OH+O, etc.)
+
+# Daytime photo-detachment rates [s⁻¹] (zero at nighttime)
+gamma1_day  = 5.0e-3   # O₂⁻ + hν → O₂ + e⁻
+gammaO3_day = 1.0e-3   # O₃⁻ + hν → O₃ + e⁻
+gammac_day  = 1.0e-3   # CO₃⁻ + hν → CO₃ + e⁻
+
+# O₃ secondary layer profile (Hargreaves 1992, §5.3)
+N_O3_peak = 5.0e16  # Peak density at ~70 km [m⁻³]
+H_O3      = 10.0    # Gaussian half-width [km]
+
+# ===========================================================================
+[precipitation]
+# ===========================================================================
+W_ion_eV = 35.0    # Energy per ion pair in air [eV] (Kallenrode 2004)
+
+# Exponential barometric air density profile: ρ = rho0 × exp(−h / H_atmo)
+rho0     = 1.225   # Sea-level air density [kg m⁻³] (US Standard Atmosphere)
+H_atmo   = 8500.0  # Barometric scale height [m]
+
+# Proton stopping power fit (NIST PSTAR):
+#   S_p = sp_lo_a × E^(−sp_lo_exp)   for E < sp_thresh_MeV
+#   S_p = sp_hi_a × E^(−sp_hi_exp)   for E ≥ sp_thresh_MeV
+sp_thresh_MeV = 1.0
+sp_lo_a       = 2.0
+sp_lo_exp     = 0.80
+sp_hi_a       = 2.1
+sp_hi_exp     = 0.83
+
+# Electron stopping power fit (NIST ESTAR, 1–300 keV):
+#   S_e = se_a × E_MeV^(−se_exp)
+se_a    = 2.1
+se_exp  = 0.56
+
+# ===========================================================================
+[irradiance]
+# ===========================================================================
+# Molecular masses [amu] for pressure scale height H_s = k_B T_n / (m_s g)
+mass_O   = 16.0
+mass_O2  = 32.0
+mass_N2  = 28.0
+mass_NO  = 30.0
+mass_H   = 1.0
+mass_He  = 4.0
+mass_CO  = 28.0
+mass_CO2 = 44.0
+mass_H2O = 18.0
+
+# Solar zenith angle limit for plane-parallel sec(χ) approximation [deg]
+# Above this SZA the Chapman function → sec(χ) = sza_sec_max (no production)
+sza_deg_max = 89.9
+sza_sec_max = 1.0e6
